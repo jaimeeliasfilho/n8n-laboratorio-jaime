@@ -1,0 +1,472 @@
+{
+  "name": "LAB 24 - Automação Comercial Resiliente",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab24-pedidos",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0b6947ac-f124-477e-a676-b681f049bdfb",
+      "name": "01 - Receber pedidos"
+    },
+    {
+      "parameters": {
+        "jsCode": "const pedido = $json.body ?? $json;\n\nconst erros = [];\n\n// 1. Validar identificador\nif (\n  typeof pedido.pedido_id !== \"string\" ||\n  pedido.pedido_id.trim() === \"\"\n) {\n  erros.push(\"Identificador do pedido é obrigatório\");\n}\n\n// 2. Validar cliente\nif (\n  typeof pedido.cliente !== \"string\" ||\n  pedido.cliente.trim() === \"\"\n) {\n  erros.push(\"Nome do cliente é obrigatório\");\n}\n\n// 3. Validar e-mail\nif (\n  typeof pedido.email !== \"string\" ||\n  !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(pedido.email)\n) {\n  erros.push(\"E-mail inválido\");\n}\n\n// 4. Validar produto\nif (\n  typeof pedido.produto !== \"string\" ||\n  pedido.produto.trim() === \"\"\n) {\n  erros.push(\"Produto é obrigatório\");\n}\n\n// 5. Validar quantidade\nif (\n  !Number.isInteger(Number(pedido.quantidade)) ||\n  Number(pedido.quantidade) <= 0\n) {\n  erros.push(\"Quantidade deve ser um inteiro maior que zero\");\n}\n\n// 6. Validar valor unitário\nif (\n  !Number.isFinite(Number(pedido.valor_unitario)) ||\n  Number(pedido.valor_unitario) <= 0\n) {\n  erros.push(\"Valor unitário deve ser maior que zero\");\n}\n\n// 7. Validar origem\nif (\n  typeof pedido.origem !== \"string\" ||\n  pedido.origem.trim() === \"\"\n) {\n  erros.push(\"Origem do pedido é obrigatória\");\n}\n\n// 8. Calcular valor total\nconst quantidade = Number(pedido.quantidade);\nconst valorUnitario = Number(pedido.valor_unitario);\n\nconst valorTotal =\n  Number.isFinite(quantidade) && Number.isFinite(valorUnitario)\n    ? quantidade * valorUnitario\n    : 0;\n\n// 9. Retornar resultado da validação\nreturn {\n  json: {\n    ...pedido,\n    valido: erros.length === 0,\n    erros,\n    valor_total: Number(valorTotal.toFixed(2))\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "ca417488-e02f-4b77-b145-0bae5d7a06a6",
+      "name": "02 - Validar pedidos"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "456b6b79-e4d9-4c30-9db3-31f228923d69",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "e9ad73fa-8044-4fa3-a29d-555ee1c5358d",
+      "name": "03 - Pedido validado"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "lab24_pedidos",
+          "mode": "list",
+          "cachedResultName": "lab24_pedidos"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "pedido_id": "={{ $json.pedido_id }}",
+            "cliente": "={{ $json.cliente }}",
+            "email": "={{ $json.email }}",
+            "produto": "={{ $json.produto }}",
+            "origem": "={{ $json.origem }}",
+            "status": "recebido",
+            "quantidade": "={{ Number($json.quantidade) }}",
+            "valor_unitario": "={{ Number($json.valor_unitario) }}",
+            "valor_total": "={{ Number($json.valor_total) }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "pedido_id",
+              "displayName": "pedido_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cliente",
+              "displayName": "cliente",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "produto",
+              "displayName": "produto",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quantidade",
+              "displayName": "quantidade",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "valor_unitario",
+              "displayName": "valor_unitario",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "valor_total",
+              "displayName": "valor_total",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "origem",
+              "displayName": "origem",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "criado_em",
+              "displayName": "criado_em",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        688,
+        -64
+      ],
+      "id": "73366c31-2dac-40b1-86aa-91c91baf493a",
+      "name": "05 - Mapeamento dos campos",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4e9a700c-ef1f-4ab5-a159-9c30fffee9c7",
+              "name": "sucesso",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "28f6575c-a933-41f3-a585-4cddfbd8b8ec",
+              "name": "mensagem",
+              "value": "Pedido registrado com sucesso",
+              "type": "string"
+            },
+            {
+              "id": "52ba08e8-6658-4d51-8ece-52c9a8cdd637",
+              "name": "pedido_id",
+              "value": "={{ $json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "56ad58d9-0329-460e-953a-c029335e8cb3",
+              "name": "http_status",
+              "value": 201,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        -144
+      ],
+      "id": "8086b573-aecd-4b96-ac52-3f54e80d77ac",
+      "name": "06 - Confirmar pedido"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    sucesso: $json.sucesso,\n    mensagem: $json.mensagem,\n    pedido_id: $json.pedido_id,\n    http_status: $json.http_status,\n    erros: $json.erros || []\n  }\n}}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}"
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1120,
+        -16
+      ],
+      "id": "d41577f5-eea6-4508-9bd1-d3c22eba7977",
+      "name": "04 - Responder requisição"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e70eb16-97e5-43fd-9a54-788f68789c5c",
+              "name": "sucesso",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "5136b7ae-ed09-480a-bd45-e42830fa6a50",
+              "name": "mensagem",
+              "value": "Pedido rejeitado: dados inválidos.",
+              "type": "string"
+            },
+            {
+              "id": "8ae74e47-71ca-429a-8f5e-488542ae4c04",
+              "name": "pedido_id",
+              "value": "={{ $json.pedido_id }}",
+              "type": "string"
+            },
+            {
+              "id": "a9fb36a5-e4ea-40a2-99f9-4baa4efc7f81",
+              "name": "http_status",
+              "value": 400,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        688,
+        160
+      ],
+      "id": "f25e3040-40de-472f-98f9-20a1595a8387",
+      "name": "07 - Rejeitar pedido"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "01c88153-4c31-4c2f-a31e-f1174e815f3c",
+              "name": "sucesso",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "0213a383-d6a7-49eb-a999-0d8b7ca05885",
+              "name": "pedido_id",
+              "value": "={{ $json.error?.description?.match(/\\((pedido_id)\\)=\\((.*?)\\)/)?.[2] || $json.pedido_id || \"não identificado\" }}",
+              "type": "string"
+            },
+            {
+              "id": "299e90b8-73a9-455e-b10e-4e208e1bc52c",
+              "name": "=status",
+              "value": "={{ (($json.Message || $json.message || \"\").toLowerCase().includes(\"duplicate key\") || ($json.Message || $json.message || \"\").toLowerCase().includes(\"chave\")) ? \"duplicado\" : \"erro_processamento\" }}",
+              "type": "string"
+            },
+            {
+              "id": "b122b214-1579-4aa5-8eb8-71fd136adb6c",
+              "name": "=http_status",
+              "value": "={{ (($json.Message || $json.message || \"\").toLowerCase().includes(\"duplicate key\") || ($json.Message || $json.message || \"\").toLowerCase().includes(\"chave\")) ? 409 : 500 }}",
+              "type": "number"
+            },
+            {
+              "id": "4d4db587-7116-4049-aee8-b63d35fd1997",
+              "name": "mensagem",
+              "value": "={{ ($json.Message || $json.message || \"\").toLowerCase().includes(\"duplicate key\") || ($json.Message || $json.message || \"\").toLowerCase().includes(\"chave\") ? \"Pedido já registrado: identificador duplicado\" : \"Não foi possível registrar o pedido no banco de dados\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        64
+      ],
+      "id": "7e271e8f-5cbf-4413-a28b-2de3daad8521",
+      "name": "08 - Tratar erro banco"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "01 - Receber pedidos": {
+      "main": [
+        [
+          {
+            "node": "02 - Validar pedidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 - Validar pedidos": {
+      "main": [
+        [
+          {
+            "node": "03 - Pedido validado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 - Pedido validado": {
+      "main": [
+        [
+          {
+            "node": "05 - Mapeamento dos campos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "07 - Rejeitar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 - Mapeamento dos campos": {
+      "main": [
+        [
+          {
+            "node": "06 - Confirmar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "08 - Tratar erro banco",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 - Confirmar pedido": {
+      "main": [
+        [
+          {
+            "node": "04 - Responder requisição",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "07 - Rejeitar pedido": {
+      "main": [
+        [
+          {
+            "node": "04 - Responder requisição",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04 - Responder requisição": {
+      "main": [
+        []
+      ]
+    },
+    "08 - Tratar erro banco": {
+      "main": [
+        [
+          {
+            "node": "04 - Responder requisição",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
