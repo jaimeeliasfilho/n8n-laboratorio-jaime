@@ -1,0 +1,339 @@
+{
+  "name": "LAB 25 - Integração entre Sistemas Corporativos",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "={{ 'https://dummyjson.com/users/' + $json.body.crm_user_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e7c8c1e1-d832-4c1a-8d91-6e4ba1d2c901",
+      "name": "02 - Consultar CRM"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b0ff65e9-4b01-408f-aaaa-024ad5876af2",
+              "name": "crm_id",
+              "value": "={{ String($json.id) }}",
+              "type": "string"
+            },
+            {
+              "id": "59c199a2-ae90-4cbc-a852-db067d7ade78",
+              "name": "cliente_nome",
+              "value": "={{ $json.firstName + ' ' + $json.lastName }}",
+              "type": "string"
+            },
+            {
+              "id": "5045732d-8b7f-493e-904e-ea7e221cffec",
+              "name": "email",
+              "value": "={{ $json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "e939cf8d-3244-466f-a801-26d5486b0a2a",
+              "name": "telefone",
+              "value": "={{ $json.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "e2c86cbf-e415-435c-ba0d-dd8b04af444d",
+              "name": "empresa",
+              "value": "={{ $json.company.name }}",
+              "type": "string"
+            },
+            {
+              "id": "e15c4b8d-0b8f-4bcc-96c1-f21b8ca4c758",
+              "name": "cargo",
+              "value": "={{ $json.company.title }}",
+              "type": "string"
+            },
+            {
+              "id": "2c7a193e-b405-4d6a-9069-c24c932bc723",
+              "name": "cidade",
+              "value": "={{ $json.address.city }}",
+              "type": "string"
+            },
+            {
+              "id": "015c93fa-c0ae-4c3-9c5d-5799e4eb6023",
+              "name": "estado",
+              "value": "={{ $json.address.state }}",
+              "type": "string"
+            },
+            {
+              "id": "e7f805a9-6333-44a2-8c7d-dfabee44c556",
+              "name": "pais",
+              "value": "={{ $json.address.country }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "3bf98112-6a68-4ec1-bbf1-ff913b6d35b0",
+      "name": "03 - Padronizar dados ERP"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\n  sucesso: true,\n  mensagem: \"Cliente sincronizado com sucesso no ERP\",\n  crm_id: $json.crm_id,\n  cliente_nome: $json.cliente_nome\n}) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        0
+      ],
+      "id": "10cd1562-1809-4f7d-ac87-61bde994db29",
+      "name": "05 - Responder sincronização"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab25-sincronizar-cliente",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2893d514-08e6-40e4-bf4a-b4d981748eca",
+      "name": "01 - Receber pedidos",
+      "webhookId": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "lab25_clientes",
+          "mode": "list",
+          "cachedResultName": "lab25_clientes"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "crm_id": "={{ Number($json.crm_id) }}",
+            "cliente_nome": "={{ $json.cliente_nome }}",
+            "email": "={{ $json.email }}",
+            "telefone": "={{ $json.telefone }}",
+            "empresa": "={{ $json.empresa }}",
+            "cidade": "={{ $json.cidade }}",
+            "estado": "={{ $json.estado }}",
+            "pais": "={{ $json.pais }}",
+            "cargo": "={{ $json.cargo }}"
+          },
+          "matchingColumns": [
+            "crm_id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "crm_id",
+              "displayName": "crm_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "cliente_nome",
+              "displayName": "cliente_nome",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "telefone",
+              "displayName": "telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "empresa",
+              "displayName": "empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "cargo",
+              "displayName": "cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "cidade",
+              "displayName": "cidade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "pais",
+              "displayName": "pais",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "sincronizado_em",
+              "displayName": "sincronizado_em",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        656,
+        0
+      ],
+      "id": "9fee1f84-b342-4def-852a-21119f353925",
+      "name": "04 - Registrar Cliente em ERP",
+      "credentials": {
+        "postgres": {
+          "id": "CRED_POSTGRES_SANITIZADO",
+          "name": "PostgreSQL ERP (Sanitizado)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "02 - Consultar CRM": {
+      "main": [
+        [
+          {
+            "node": "03 - Padronizar dados ERP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 - Padronizar dados ERP": {
+      "main": [
+        [
+          {
+            "node": "04 - Registrar Cliente em ERP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "01 - Receber pedidos": {
+      "main": [
+        [
+          {
+            "node": "02 - Consultar CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04 - Registrar Cliente em ERP": {
+      "main": [
+        [
+          {
+            "node": "05 - Responder sincronização",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "00000000-0000-4000-8000-000000000000",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "nodeGroups": [],
+  "id": "SAN-WF-LAB25-0000",
+  "tags": []
+}
