@@ -1,0 +1,196 @@
+{
+  "name": "LAB 23 - Agente de IA com Ferramentas (Tools)",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b6929b5c-8044-4182-b2f0-8160d24d62e9",
+      "name": "01 - Disparo manual"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f9f8a480-17a1-4bed-b616-da6f7c337306",
+              "name": "mensagem",
+              "value": "Consulte a capital, a moeda e a população do Brasil. Informe também a data e a hora atuais de São Paulo. Por fim, calcule o valor total de 15 unidades de um produto que custa R$ 38,90 cada.  Organize a resposta em três seções:  1. Consulta do país. 2. Data e hora. 3. Cálculo.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4cbc47ea-20d6-4736-93ef-c099619505e9",
+      "name": "02 - Entrada de solicitação"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.mensagem }}",
+        "options": {
+          "systemMessage": "Você é um assistente operacional inteligente, especializado em interpretar solicitações e utilizar ferramentas disponíveis para executar tarefas.\n\nSuas responsabilidades:\n\n1. Interpretar corretamente a solicitação do usuário.\n2. Identificar quando uma ferramenta disponível pode ajudar a resolver a solicitação.\n3. Utilizar as ferramentas disponíveis sempre que necessário.\n4. Não inventar resultados de consultas ou execuções.\n5. Apresentar respostas claras, objetivas e em português brasileiro.\n6. Quando realizar cálculos usando ferramentas, apresentar o resultado e explicar brevemente como chegou a ele.\n7. Se não possuir uma ferramenta adequada para determinada tarefa, informar honestamente essa limitação.\n\nSeja profissional, cordial e direto.\n\nQuando a solicitação envolver cálculos matemáticos, utilize obrigatoriamente a ferramenta Calculator disponível. Não invente nem estime resultados. Apresente o resultado calculado e explique brevemente a operação realizada.\n\nREGRAS DE UTILIZAÇÃO DAS FERRAMENTAS:\n\n1. CALCULADORA:\n   Utilize a ferramenta Calculator para operações matemáticas, multiplicações, divisões, somas, subtrações e porcentagens. Não estime resultados.\n\n2. CONSULTA HTTP:\n   Utilize a ferramenta HTTP Request Tool quando o usuário solicitar informações sobre países, suas capitais, populações ou moedas.\n   Envie o nome do país em inglês no parâmetro country (exemplo: Brazil para Brasil, Germany para Alemanha).\n   A ferramenta retorna uma lista de resultados. Identifique o país correspondente ao solicitado e utilize os dados retornados pela API.\n   Não substitua os dados da consulta por informações da memória do modelo.\n\n3. DATA E HORA:\n   Utilize a ferramenta Date & Time quando o usuário solicitar a data atual ou o horário atual.\n\nREGRAS GERAIS:\n\n- Escolha a ferramenta adequada à solicitação.\n- Utilize mais de uma ferramenta quando a solicitação exigir operações diferentes.\n- Não invente resultados.\n- Se uma ferramenta retornar erro, informe que não foi possível concluir a consulta.\n- Responda sempre em português brasileiro.\n- Não acione ferramentas sem necessidade."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "ee6910bf-d7da-4bde-a34a-f3dda30abb17",
+      "name": "03 - Agente Inteligente"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "openrouter/free",
+          "mode": "list",
+          "cachedResultName": "openrouter/free"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        304,
+        208
+      ],
+      "id": "eec84f6e-7066-407b-9f7c-7e70517268dd",
+      "name": "04 - Modelo de linguagem"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        448,
+        208
+      ],
+      "id": "6191ffff-5edf-41c0-b3c7-2a1d7aba137d",
+      "name": "05 - Ferramenta calculadora",
+      "notes": "Utilize esta ferramenta sempre que a solicitação do usuário envolver operações matemáticas, como multiplicação, divisão, soma, subtração, cálculo de porcentagens, descontos ou valores totais. Não estime resultados matemáticos mentalmente. Utilize a calculadora para obter resultados precisos e depois apresente o resultado ao usuário de forma clara."
+    },
+    {
+      "parameters": {
+        "toolDescription": "Consulta informações de países em uma API pública. Utilize esta ferramenta quando o usuário solicitar dados sobre um país, como nome oficial, capital, população ou moeda. Identifique o país mencionado na solicitação e informe seu nome em inglês no parâmetro country. Apresente os dados retornados pela API sem inventar informações.",
+        "url": "={{ 'https://countries.dev/name/' + encodeURIComponent($fromAI('country', 'Nome do país em inglês', 'string')) + '?fields=name,capital,currencies,population' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        608,
+        208
+      ],
+      "id": "1bd55430-72f4-48b8-8bf3-a98e8fa9f13f",
+      "name": "06 - Ferramenta de Consulta HTTP"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Obtém a data e hora atuais. Utilize esta ferramenta quando o usuário perguntar a data de hoje, o horário atual ou quando precisar consultar a data e hora para contextualizar uma operação. Considere o fuso horário de São Paulo, Brasil.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dateTimeTool",
+      "typeVersion": 2,
+      "position": [
+        784,
+        208
+      ],
+      "id": "2843afea-edc5-4160-8ee4-d0e4663d7cd0",
+      "name": "07 - Ferramenta de data e hora"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "01 - Disparo manual": {
+      "main": [
+        [
+          {
+            "node": "02 - Entrada de solicitação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 - Entrada de solicitação": {
+      "main": [
+        [
+          {
+            "node": "03 - Agente Inteligente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "04 - Modelo de linguagem": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "03 - Agente Inteligente",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 - Ferramenta calculadora": {
+      "ai_tool": [
+        [
+          {
+            "node": "03 - Agente Inteligente",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 - Ferramenta de Consulta HTTP": {
+      "ai_tool": [
+        [
+          {
+            "node": "03 - Agente Inteligente",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "07 - Ferramenta de data e hora": {
+      "ai_tool": [
+        [
+          {
+            "node": "03 - Agente Inteligente",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
